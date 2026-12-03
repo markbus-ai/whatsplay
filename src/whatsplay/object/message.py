@@ -210,7 +210,7 @@ _MODEL_TEXT_JS = """(msgId) => {
 }"""
 
 
-#: Text and kind ("chat", "image", "sticker", "ptt"...) of every rendered bubble.
+#: Text, kind ("chat", "image", "sticker", "ptt"...) and sent time of every rendered bubble.
 _MODEL_BUBBLES_JS = """() => {
     try {
         const textOf = """ + _TEXT_OF_JS + """;
@@ -222,13 +222,14 @@ _MODEL_BUBBLES_JS = """() => {
             const id = el.getAttribute('data-id') || (inner && inner.getAttribute('data-id'));
             if (id) ids.add(bareOf(id));
         }
-        const out = {texts: {}, kinds: {}};
+        const out = {texts: {}, kinds: {}, times: {}};
         if (!ids.size) return out;
         for (const m of C.Msg.getModelsArray()) {
             const key = m.id && m.id.id;
             if (key && ids.has(key)) {
                 out.texts[key] = textOf(m);
                 out.kinds[key] = String(m.type || '');
+                out.times[key] = m.t;
             }
         }
         return out;
@@ -238,14 +239,27 @@ _MODEL_BUBBLES_JS = """() => {
 }"""
 
 
-async def _model_bubbles(page: Page) -> Optional[Tuple[Dict[str, str], Dict[str, str]]]:
-    """Texts and kinds of every rendered bubble, keyed by the bare message id,
-    in one page round trip. None when WhatsApp's modules are not reachable.
+def _sent_time(seconds) -> Optional[datetime]:
+    """Local naive datetime of a model time (unix seconds), None if unusable."""
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds <= 0:
+        return None
+    try:
+        return datetime.fromtimestamp(seconds)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+async def _model_bubbles(
+    page: Page,
+) -> Optional[Tuple[Dict[str, str], Dict[str, str], Dict[str, datetime]]]:
+    """Texts, kinds and sent times of every rendered bubble, keyed by the bare
+    message id, in one page round trip. None when WhatsApp's modules are not
+    reachable.
 
     The kind is WhatsApp's message type: "chat", "image", "video", "sticker",
     "ptt" (voice note), "audio", "document", "album"... A photo without caption
     has empty text; only its kind tells it apart from a sticker. Texts are
-    looked up with _text_key, kinds with _bare_msg_id.
+    looked up with _text_key, kinds and times with _bare_msg_id.
     """
     try:
         data = await page.evaluate(_MODEL_BUBBLES_JS)
@@ -256,9 +270,11 @@ async def _model_bubbles(page: Page) -> Optional[Tuple[Dict[str, str], Dict[str,
         return None
     texts = data.get("texts") or {}
     kinds = data.get("kinds") or {}
+    times = {k: _sent_time(v) for k, v in (data.get("times") or {}).items()}
     return (
         {k: v.strip() for k, v in texts.items() if isinstance(v, str)},
         {k: v for k, v in kinds.items() if isinstance(v, str) and v},
+        {k: v for k, v in times.items() if v},
     )
 
 

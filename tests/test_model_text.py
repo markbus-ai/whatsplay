@@ -116,7 +116,7 @@ async def test_one_lookup_returns_the_texts_of_every_rendered_bubble():
             pytest.skip(f"chromium unavailable: {e}")
         page = await browser.new_page()
         await page.set_content(STUB + BUBBLES)
-        texts, _ = await _model_bubbles(page)
+        texts, _, _ = await _model_bubbles(page)
         bare = await browser.new_page()  # a fresh window has no window.require
         await bare.set_content(BUBBLES)
         without_modules = await _model_bubbles(bare)
@@ -187,7 +187,7 @@ async def test_one_lookup_also_returns_the_kind_of_every_rendered_bubble():
             pytest.skip(f"chromium unavailable: {e}")
         page = await browser.new_page()
         await page.set_content(STUB + BUBBLES)
-        texts, kinds = await _model_bubbles(page)
+        texts, kinds, _ = await _model_bubbles(page)
         bare = await browser.new_page()
         await bare.set_content(BUBBLES)
         without_modules = await _model_bubbles(bare)

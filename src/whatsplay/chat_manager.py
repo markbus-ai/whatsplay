@@ -12,6 +12,7 @@ import logging
 import os
 import re
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
@@ -630,8 +631,8 @@ class ChatManager:
         logger.debug("collect_messages: %d containers found", len(msg_elements))
         # One page round trip for every bubble instead of one per bubble.
         bubbles = await _model_bubbles(self._page)
-        # Modules unreachable: DOM text, no per-bubble retries, kinds unknown.
-        model_texts, model_kinds = bubbles if bubbles is not None else ({}, {})
+        # Modules unreachable: DOM text and time, no per-bubble retries, kinds unknown.
+        model_texts, model_kinds, model_times = bubbles if bubbles is not None else ({}, {}, {})
 
         last_sender = ""
         last_is_outgoing = False
@@ -664,6 +665,7 @@ class ChatManager:
 
         self._apply_group_tail_inheritance(results)
         self._attach_kinds(results, model_kinds)
+        self._attach_times(results, model_times)
 
         if dispose:
             # Data-only consumers (bots that read text/sender/timestamp and
@@ -708,6 +710,19 @@ class ChatManager:
         for msg in messages:
             msg_id = getattr(msg, "msg_id", "") or ""
             msg.kind = model_kinds.get(_bare_msg_id(msg_id)) if msg_id else None
+
+    @staticmethod
+    def _attach_times(messages, model_times: Dict[str, datetime]) -> None:
+        """Set each message's time from WhatsApp's message model (by bare id).
+
+        Many bubbles carry no data-pre-plain-text, and those were stamped with
+        the time of the read. A message the model does not have keeps the time
+        read from the page.
+        """
+        for msg in messages:
+            sent_at = model_times.get(_bare_msg_id(getattr(msg, "msg_id", "") or ""))
+            if sent_at:
+                msg.timestamp = sent_at
 
     @staticmethod
     def _apply_group_tail_inheritance(

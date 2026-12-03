@@ -89,7 +89,7 @@ if __name__ == "__main__":
 ### Atributos comunes de `Message`
 
 *   `message.text`: el contenido de texto. Se lee del propio modelo de mensajes de WhatsApp, por lo que incluye los pies de foto de las imágenes y el texto de una respuesta (no el del mensaje citado). El nombre de archivo de un documento **no** se trata como texto.
-*   `message.timestamp`: un `datetime` con la fecha y hora que muestra WhatsApp (se interpretan los formatos de 24 h y de 12 h).
+*   `message.timestamp`: un `datetime` (hora local, sin zona) con el momento en que se envió el mensaje, tomado de los datos internos de WhatsApp. Si no se puede acceder a esos datos, es la hora que muestra la página (se interpretan los formatos de 24 h y de 12 h), o la hora de lectura cuando la burbuja no muestra ninguna.
 *   `message.sender`: nombre (o número) del remitente, como cadena.
 *   `message.is_outgoing`: `True` si enviaste tú el mensaje.
 *   `message.msg_id`: el id del mensaje en WhatsApp.

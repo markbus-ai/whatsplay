@@ -53,7 +53,7 @@ async def test_group_bubbles_are_found_in_the_model():
         browser = await _browser(p)
         page = await browser.new_page()
         await page.set_content(STUB + f'<div data-testid="conv-msg-1" data-id="{GROUP_ID}"></div>')
-        texts, kinds = await _model_bubbles(page)
+        texts, kinds, _ = await _model_bubbles(page)
         single = await _model_text(page, "false_120363@g.us_TXT1_5491122334455@c.us")
         await browser.close()
     assert kinds == {"IMG2": "image"}  # the kind of a group message is read
